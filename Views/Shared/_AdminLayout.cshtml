@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>@ViewData["Title"]</title>
+
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <style>
+
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+                font-family: Arial;
+            }
+
+            body {
+                background: #eef3f7;
+            }
+
+            .sidebar {
+                width: 240px;
+                height: 100vh;
+                background: #12344d;
+                position: fixed;
+                color: white;
+                padding-top: 20px;
+            }
+
+            .profile {
+                text-align: center;
+                margin-bottom: 30px;
+            }
+
+                .profile img {
+                    width: 70px;
+                    border-radius: 50%;
+                }
+
+                .profile h3 {
+                    margin-top: 10px;
+                }
+
+                .profile p {
+                    font-size: 14px;
+                    color: #dcdde1;
+                }
+
+            .menu a {
+                display: block;
+                color: white;
+                text-decoration: none;
+                padding: 15px 25px;
+                transition: 0.3s;
+            }
+
+                .menu a:hover {
+                    background: #1f4e70;
+                }
+
+            .menu i {
+                margin-right: 10px;
+            }
+
+            .main {
+                margin-left: 240px;
+                padding: 20px;
+            }
+
+            .topbar {
+                background: white;
+                padding: 15px 20px;
+                border-radius: 12px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 25px;
+                box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            }
+
+            .search-box input {
+                padding: 10px;
+                width: 300px;
+                border-radius: 8px;
+                border: 1px solid #ccc;
+                outline: none;
+            }
+
+    </style>
+
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+
+        <div class="profile">
+            <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
+            <h3>Admin</h3>
+            <p>Inventory Manager</p>
+        </div>
+
+        <div class="menu">
+
+            <a href="/Admin/Dashboard">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+
+            <!-- PRODUCT MODULE -->
+            <a href="/Product/Create">
+                <i class="fas fa-plus"></i> Add Product
+            </a>
+
+            <a href="/Product/Index">
+                <i class="fas fa-box"></i> Product List
+            </a>
+
+            <!-- FUTURE MODULES -->
+            <a href="#">
+                <i class="fas fa-shopping-cart"></i> Orders
+            </a>
+
+            <a href="#">
+                <i class="fas fa-users"></i> Customers
+            </a>
+
+            <a href="#">
+                <i class="fas fa-chart-line"></i> Sales Report
+            </a>
+
+            <a href="#">
+                <i class="fas fa-warehouse"></i> Stock
+            </a>
+
+            <a href="#">
+                <i class="fas fa-file-invoice"></i> Invoice
+            </a>
+
+            <a href="#">
+                <i class="fas fa-cog"></i> Settings
+            </a>
+
+            <a href="/Account/Logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- Main Content -->
+    <div class="main">
+
+        <div class="topbar">
+            <h2>Inventory Dashboard</h2>
+
+            <div class="search-box">
+                <input type="text" placeholder="Search here...">
+            </div>
+        </div>
+
+        @RenderBody()
+
+    </div>
+
+</body>
+</html>

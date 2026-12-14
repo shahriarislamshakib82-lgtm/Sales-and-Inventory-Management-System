@@ -1,0 +1,30 @@
+@model List<StockMovement>
+@{
+    ViewData["Title"] = "Stock Movements";
+}
+<div class="page-header"><h1><i class="bi bi-arrow-left-right me-2"></i>Stock Movements</h1></div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="tbl" id="movTable">
+            <thead><tr><th>Date</th><th>Product</th><th>Type</th><th>Qty</th><th>Reference</th><th>Notes</th><th>User</th></tr></thead>
+            <tbody>
+            @foreach (var m in Model)
+            {
+                var tc = m.MovementType.ToString() switch { "Purchase" => "badge-success", "Sale" => "badge-info", "Adjustment" => "badge-warning", "Return" => "badge-purple", _ => "badge-gray" };
+                <tr>
+                    <td>@m.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                    <td><a asp-controller="Product" asp-action="Details" asp-route-id="@m.ProductId" style="color:#2563eb;text-decoration:none;font-weight:600;">@m.Product?.Name</a></td>
+                    <td><span class="badge @tc">@m.MovementType</span></td>
+                    <td><strong style="color:@(m.Quantity >= 0 ? "#10b981" : "#ef4444")">@(m.Quantity >= 0 ? "+" : "")@m.Quantity</strong></td>
+                    <td><span style="font-family:monospace;font-size:.8rem;color:#64748b;">@m.ReferenceId</span></td>
+                    <td style="color:#64748b;font-size:.82rem;">@m.Notes</td>
+                    <td style="font-size:.8rem;color:#94a3b8;">@m.CreatedById[..Math.Min(8,m.CreatedById.Length)]…</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#movTable',{order:[[0,'desc']],pageLength:25});</script>
+}

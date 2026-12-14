@@ -1,0 +1,62 @@
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <div class="logo-icon"><i class="bi bi-shop"></i></div>
+        <span>মতলব এন্টারপ্রাইজ</span>
+    </div>
+    <nav>
+        <div class="nav-section"><span>Main</span></div>
+        <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+            <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a class="nav-link" asp-controller="POS" asp-action="Index">
+            <i class="bi bi-cash-register"></i><span>POS</span>
+        </a>
+
+        <div class="nav-section"><span>Inventory</span></div>
+        <a class="nav-link" asp-controller="Product" asp-action="Index">
+            <i class="bi bi-box-seam"></i><span>Products</span>
+        </a>
+        <a class="nav-link" asp-controller="Category" asp-action="Index">
+            <i class="bi bi-tags"></i><span>Categories</span>
+        </a>
+        <a class="nav-link" asp-controller="Supplier" asp-action="Index">
+            <i class="bi bi-truck"></i><span>Suppliers</span>
+        </a>
+        <a class="nav-link" asp-controller="PurchaseOrder" asp-action="Index">
+            <i class="bi bi-clipboard-check"></i><span>Purchase Orders</span>
+        </a>
+
+        <div class="nav-section"><span>Sales</span></div>
+        <a class="nav-link" asp-controller="Sales" asp-action="Index">
+            <i class="bi bi-receipt"></i><span>Sales History</span>
+        </a>
+        <a class="nav-link" asp-controller="Orders" asp-action="Index">
+            <i class="bi bi-bag-check"></i><span>Online Orders</span>
+        </a>
+        <a class="nav-link" asp-controller="Reports" asp-action="Index">
+            <i class="bi bi-bar-chart-line"></i><span>Reports</span>
+        </a>
+
+        <div class="nav-section"><span>Stock</span></div>
+        <a class="nav-link" asp-controller="Stock" asp-action="Movements">
+            <i class="bi bi-arrow-left-right"></i><span>Movements</span>
+        </a>
+        <a class="nav-link" asp-controller="Stock" asp-action="LowStock">
+            <i class="bi bi-exclamation-triangle"></i><span>Low Stock</span>
+        </a>
+        <a class="nav-link" asp-controller="Stock" asp-action="ExpiryAlerts">
+            <i class="bi bi-calendar-x"></i><span>Expiry Alerts</span>
+        </a>
+
+        <div class="nav-section"><span>Admin</span></div>
+        <a class="nav-link" asp-controller="Alert" asp-action="Index">
+            <i class="bi bi-bell"></i><span>Alerts</span>
+        </a>
+        <a class="nav-link" asp-controller="Settings" asp-action="Index">
+            <i class="bi bi-gear"></i><span>Settings</span>
+        </a>
+        <a class="nav-link" asp-controller="Account" asp-action="Users">
+            <i class="bi bi-people"></i><span>Users</span>
+        </a>
+    </nav>
+</aside>

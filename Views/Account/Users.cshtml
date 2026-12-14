@@ -1,0 +1,40 @@
+@model List<ApplicationUser>
+@{
+    ViewData["Title"] = "User Management";
+}
+<div class="page-header">
+    <h1><i class="bi bi-people me-2"></i>Users</h1>
+    <a asp-action="Register" class="btn btn-primary"><i class="bi bi-person-plus"></i>Create Staff User</a>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="tbl" id="usersTable">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model)
+            {
+                var rc = u.Role.ToString() switch { "Admin" => "badge-danger", "Manager" => "badge-purple", "Cashier" => "badge-info", "Customer" => "badge-success", _ => "badge-gray" };
+                <tr>
+                    <td><strong>@u.FullName</strong></td>
+                    <td style="color:#64748b;font-size:.85rem;">@u.Email</td>
+                    <td><span class="badge @rc">@u.Role</span></td>
+                    <td><span class="badge @(u.IsActive ? "badge-success" : "badge-gray")">@(u.IsActive ? "Active" : "Inactive")</span></td>
+                    <td style="font-size:.82rem;color:#64748b;">@u.CreatedAt.ToString("dd MMM yyyy")</td>
+                    <td>
+                        <form asp-action="ToggleActive" method="post" style="display:inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@u.Id" />
+                            <button type="submit" class="btn btn-xs @(u.IsActive ? "btn-warning" : "btn-success")">
+                                @(u.IsActive ? "Deactivate" : "Activate")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#usersTable',{order:[[0,'asc']]});</script>
+}

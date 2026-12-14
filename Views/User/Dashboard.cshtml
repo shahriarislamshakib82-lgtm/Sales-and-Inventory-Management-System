@@ -1,0 +1,230 @@
+﻿@model List<মতলব_এন্টারপ্রাইজ.Models.Product>
+
+@{
+    ViewData["Title"] = "Shop";
+
+    var categories = ViewBag.Categories;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>মতলব এন্টারপ্রাইজ</title>
+
+    <style>
+            body {
+                margin: 0;
+                font-family: 'Segoe UI', sans-serif;
+                background: #f2f4f7;
+            }
+
+            /* TOP BAR */
+            .topbar {
+                background: linear-gradient(90deg, #e4002b, #ff4d4d);
+                color: white;
+                padding: 14px 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-weight: bold;
+            }
+
+                .topbar a {
+                    color: white;
+                    text-decoration: none;
+                    background: rgba(255,255,255,0.2);
+                    padding: 6px 12px;
+                    border-radius: 6px;
+                }
+
+            /* SEARCH */
+            .search-bar {
+                display: flex;
+                padding: 12px;
+                background: white;
+                gap: 10px;
+                border-bottom: 1px solid #ddd;
+            }
+
+                .search-bar input {
+                    flex: 1;
+                    padding: 12px;
+                    border: 1px solid #ccc;
+                    border-radius: 6px;
+                    outline: none;
+                }
+
+                .search-bar button {
+                    background: #ff9800;
+                    border: none;
+                    padding: 12px 18px;
+                    color: white;
+                    border-radius: 6px;
+                    cursor: pointer;
+                }
+
+            /* MAIN */
+            .main {
+                display: flex;
+            }
+
+            /* SIDEBAR */
+            .sidebar {
+                width: 220px;
+                background: white;
+                padding: 15px;
+                height: 100vh;
+                position: sticky;
+                top: 0;
+                border-right: 1px solid #eee;
+            }
+
+                .sidebar a {
+                    display: block;
+                    padding: 10px;
+                    text-decoration: none;
+                    color: #333;
+                    border-radius: 6px;
+                    margin-bottom: 5px;
+                }
+
+                    .sidebar a:hover {
+                        background: #f0f0f0;
+                    }
+
+            /* CONTENT */
+            .content {
+                flex: 1;
+                padding: 20px;
+            }
+
+            /* PRODUCTS */
+            .products {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 15px;
+            }
+
+            .card {
+                background: white;
+                border-radius: 10px;
+                padding: 12px;
+                text-align: center;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+                transition: 0.3s;
+            }
+
+                .card:hover {
+                    transform: translateY(-5px);
+                }
+
+                .card img {
+                    height: 140px;
+                    width: 100%;
+                    object-fit: contain;
+                }
+
+            .price {
+                color: #1a8f3c;
+                font-weight: bold;
+            }
+
+            .info {
+                font-size: 13px;
+                color: #666;
+            }
+
+            .btn {
+                display: block;
+                background: #28a745;
+                color: white;
+                padding: 8px;
+                border-radius: 6px;
+                text-decoration: none;
+                margin-top: 8px;
+            }
+
+                .btn:hover {
+                    background: #218838;
+                }
+
+            /* RESPONSIVE FIX (IMPORTANT) */
+            @@media (max-width: 768px) {
+                .sidebar {
+                    display: none;
+                }
+            }
+    </style>
+</head>
+
+<body>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div>🛒 মতলব এন্টারপ্রাইজ</div>
+        <a href="/Account/UserLogin">Login</a>
+    </div>
+
+    <!-- SEARCH -->
+    <form method="get" class="search-bar">
+        <input type="text" name="search" placeholder="Search products..." />
+        <button>🔍</button>
+    </form>
+
+    <div class="main">
+
+        <!-- SIDEBAR -->
+        <div class="sidebar">
+            <h3>Categories</h3>
+
+            <a href="/Product/Index">🏠 All Products</a>
+
+            @if (categories != null)
+            {
+                foreach (var c in categories)
+                {
+                    <a href="/Product/Index?category=@c">📦 @c</a>
+                }
+            }
+        </div>
+
+        <!-- CONTENT -->
+        <div class="content">
+
+            <!-- PRODUCTS -->
+            <div class="products">
+
+                @if (Model != null && Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <div class="card">
+
+                            <img src="@(string.IsNullOrWhiteSpace(item.ImageUrl) ? "/images/no-image.png" : item.ImageUrl)" />
+
+                            <h4>@item.Name</h4>
+
+                            <p class="info">📦 In stock: @item.StockQuantity</p>
+
+                            <p class="price">৳ @item.SalePrice</p>
+
+                            <a href="/User/AddToCart/@item.Id" class="btn">
+                                🛒 Add to Cart
+                            </a>
+
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p>No products found</p>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+</html>

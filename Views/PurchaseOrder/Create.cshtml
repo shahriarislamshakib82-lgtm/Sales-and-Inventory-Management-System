@@ -1,0 +1,130 @@
+@model PurchaseOrder
+@{
+    ViewData["Title"] = "New Purchase Order";
+    var suppliers = (IEnumerable<Supplier>)ViewBag.Suppliers;
+    var products  = (IEnumerable<Product>)ViewBag.Products;
+}
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-plus me-2"></i>New Purchase Order</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i>Back</a>
+</div>
+<div class="card">
+    <div class="card-body">
+        <form method="post">
+            @Html.AntiForgeryToken()
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Order Number</label>
+                        <input asp-for="OrderNumber" class="form-control" readonly style="background:#f8fafc;" />
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Supplier *</label>
+                        <select asp-for="SupplierId" class="form-select" required>
+                            <option value="">— Select Supplier —</option>
+                            @foreach (var s in suppliers)
+                            {
+                                <option value="@s.Id">@s.CompanyName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label class="form-label">Expected Delivery</label>
+                        <input asp-for="ExpectedDeliveryDate" type="date" class="form-control" />
+                    </div>
+                </div>
+                <div class="col-12">
+                    <div class="form-group">
+                        <label class="form-label">Notes</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Optional notes..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-header mb-3" style="border-radius:10px;background:#f8fafc;">
+                <span style="font-weight:700;">Line Items</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="addRow()"><i class="bi bi-plus-lg"></i>Add Item</button>
+            </div>
+
+            <div id="lineItems">
+                <div class="row g-2 align-items-center mb-2 line-row">
+                    <div class="col-md-5">
+                        <select name="Items[0].ProductId" class="form-select product-select" onchange="updateCost(this)" required>
+                            <option value="">— Select Product —</option>
+                            @foreach (var p in products)
+                            {
+                                <option value="@p.Id" data-cost="@p.CostPrice">@p.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-2"><input name="Items[0].Quantity" type="number" min="1" class="form-control qty-input" placeholder="Qty" value="1" oninput="calcLine(this)" required /></div>
+                    <div class="col-md-2"><input name="Items[0].UnitCost" type="number" step="0.01" class="form-control cost-input" placeholder="Unit Cost" oninput="calcLine(this)" required /></div>
+                    <div class="col-md-2"><input name="Items[0].TotalCost" type="number" step="0.01" class="form-control total-input" placeholder="Total" readonly style="background:#f8fafc;" /></div>
+                    <div class="col-md-1"><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3" style="border-top:1px solid #e2e8f0;">
+                <div style="font-size:1.1rem;font-weight:800;color:#0f172a;">Order Total: <span id="orderTotal">৳0.00</span></div>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i>Create Order</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+const allProducts = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(products.Select(p => new { p.Id, p.Name, p.CostPrice })));
+let rowIndex = 1;
+
+function addRow() {
+    const container = document.getElementById('lineItems');
+    const div = document.createElement('div');
+    div.className = 'row g-2 align-items-center mb-2 line-row';
+    div.innerHTML = `
+        <div class="col-md-5">
+            <select name="Items[${rowIndex}].ProductId" class="form-select product-select" onchange="updateCost(this)" required>
+                <option value="">— Select Product —</option>
+                ${allProducts.map(p => `<option value="${p.id}" data-cost="${p.costPrice}">${p.name}</option>`).join('')}
+            </select>
+        </div>
+        <div class="col-md-2"><input name="Items[${rowIndex}].Quantity" type="number" min="1" class="form-control qty-input" placeholder="Qty" value="1" oninput="calcLine(this)" required /></div>
+        <div class="col-md-2"><input name="Items[${rowIndex}].UnitCost" type="number" step="0.01" class="form-control cost-input" placeholder="Unit Cost" oninput="calcLine(this)" required /></div>
+        <div class="col-md-2"><input name="Items[${rowIndex}].TotalCost" type="number" step="0.01" class="form-control total-input" placeholder="Total" readonly style="background:#f8fafc;" /></div>
+        <div class="col-md-1"><button type="button" class="btn btn-sm btn-danger" onclick="removeRow(this)"><i class="bi bi-trash"></i></button></div>`;
+    container.appendChild(div);
+    rowIndex++;
+}
+
+function removeRow(btn) {
+    btn.closest('.line-row').remove();
+    updateOrderTotal();
+}
+
+function updateCost(sel) {
+    const opt = sel.options[sel.selectedIndex];
+    const cost = opt.dataset.cost || 0;
+    const row = sel.closest('.line-row');
+    row.querySelector('.cost-input').value = parseFloat(cost).toFixed(2);
+    calcLine(row.querySelector('.qty-input'));
+}
+
+function calcLine(input) {
+    const row = input.closest('.line-row');
+    const qty  = parseFloat(row.querySelector('.qty-input').value) || 0;
+    const cost = parseFloat(row.querySelector('.cost-input').value) || 0;
+    row.querySelector('.total-input').value = (qty * cost).toFixed(2);
+    updateOrderTotal();
+}
+
+function updateOrderTotal() {
+    let total = 0;
+    document.querySelectorAll('.total-input').forEach(i => total += parseFloat(i.value) || 0);
+    document.getElementById('orderTotal').textContent = '৳' + total.toFixed(2);
+}
+</script>
+}

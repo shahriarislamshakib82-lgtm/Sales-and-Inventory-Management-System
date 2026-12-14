@@ -1,0 +1,36 @@
+@model List<Sale>
+@{
+    ViewData["Title"] = "Sales History";
+}
+<div class="page-header">
+    <h1><i class="bi bi-receipt me-2"></i>Sales History</h1>
+    <a href="/Reports/Export?type=daily&date=@DateTime.UtcNow.ToString("yyyy-MM-dd")" class="btn btn-secondary"><i class="bi bi-download"></i>Export Today CSV</a>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="tbl" id="salesTable">
+            <thead>
+                <tr><th>Invoice</th><th>Date</th><th>Cashier</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var s in Model)
+            {
+                var sc = s.Status.ToString() switch { "Completed" => "badge-success", "Refunded" => "badge-info", "Voided" => "badge-danger", _ => "badge-gray" };
+                <tr>
+                    <td><span style="font-family:monospace;font-size:.82rem;">@s.InvoiceNumber</span></td>
+                    <td>@s.SaleDate.ToString("dd MMM yyyy HH:mm")</td>
+                    <td>@(s.Cashier?.FullName ?? "—")</td>
+                    <td style="text-align:center;">@s.Items.Count</td>
+                    <td><strong>৳@s.TotalAmount.ToString("N2")</strong></td>
+                    <td>@s.PaymentMethod</td>
+                    <td><span class="badge @sc">@s.Status</span></td>
+                    <td><a asp-action="Details" asp-route-id="@s.Id" class="btn btn-xs btn-outline"><i class="bi bi-eye"></i>View</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#salesTable',{order:[[1,'desc']],pageLength:25});</script>
+}

@@ -1,0 +1,83 @@
+@model Sale
+@{
+    ViewData["Title"] = "Invoice " + Model.InvoiceNumber;
+}
+<style>
+@@media print {
+    .no-print { display: none !important; }
+    .invoice-wrap { box-shadow: none !important; border: none !important; }
+}
+</style>
+
+<div class="page-header no-print">
+    <h1><i class="bi bi-receipt me-2"></i>Invoice</h1>
+    <div class="d-flex gap-2">
+        <button onclick="window.print()" class="btn btn-secondary no-print"><i class="bi bi-printer"></i>Print</button>
+        <a asp-action="DownloadInvoice" asp-route-saleId="@Model.Id" class="btn btn-primary no-print"><i class="bi bi-download"></i>Download PDF</a>
+        <a asp-action="Index" class="btn btn-secondary no-print"><i class="bi bi-arrow-left"></i>Back to POS</a>
+    </div>
+</div>
+
+<div class="card invoice-wrap" style="max-width:680px;margin:0 auto;">
+    <div class="card-body" style="padding:2rem;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;">
+            <div>
+                <div style="font-size:1.4rem;font-weight:800;color:#0f172a;">মতলব এন্টারপ্রাইজ</div>
+                <div style="color:#64748b;font-size:.85rem;margin-top:.25rem;">Tax Invoice</div>
+            </div>
+            <div style="text-align:right;">
+                <div style="font-size:1.1rem;font-weight:800;color:#2563eb;font-family:monospace;">@Model.InvoiceNumber</div>
+                <div style="color:#64748b;font-size:.82rem;">@Model.SaleDate.ToString("dd MMM yyyy HH:mm")</div>
+                <div style="color:#64748b;font-size:.82rem;">Cashier: @(Model.Cashier?.FullName ?? "—")</div>
+            </div>
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;margin-bottom:1.5rem;">
+            <thead>
+                <tr style="background:#f8fafc;border-bottom:2px solid #e2e8f0;">
+                    <th style="padding:.6rem .75rem;text-align:left;font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Item</th>
+                    <th style="padding:.6rem .75rem;text-align:center;font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Qty</th>
+                    <th style="padding:.6rem .75rem;text-align:right;font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Unit Price</th>
+                    <th style="padding:.6rem .75rem;text-align:right;font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Discount</th>
+                    <th style="padding:.6rem .75rem;text-align:right;font-size:.78rem;color:#64748b;text-transform:uppercase;letter-spacing:.5px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr style="border-bottom:1px solid #f1f5f9;">
+                        <td style="padding:.6rem .75rem;color:#1e293b;">@item.ProductName</td>
+                        <td style="padding:.6rem .75rem;text-align:center;color:#64748b;">@item.Quantity</td>
+                        <td style="padding:.6rem .75rem;text-align:right;color:#64748b;">৳@item.UnitPrice.ToString("N2")</td>
+                        <td style="padding:.6rem .75rem;text-align:right;color:#64748b;">@(item.Discount > 0 ? "৳" + item.Discount.ToString("N2") : "—")</td>
+                        <td style="padding:.6rem .75rem;text-align:right;font-weight:700;color:#1e293b;">৳@item.TotalPrice.ToString("N2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <div style="display:flex;justify-content:flex-end;">
+            <div style="min-width:220px;">
+                <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#64748b;margin-bottom:.3rem;"><span>Subtotal</span><span>৳@Model.SubTotal.ToString("N2")</span></div>
+                @if (Model.DiscountAmount > 0)
+                {
+                    <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#64748b;margin-bottom:.3rem;"><span>Discount</span><span>−৳@Model.DiscountAmount.ToString("N2")</span></div>
+                }
+                @if (Model.TaxAmount > 0)
+                {
+                    <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#64748b;margin-bottom:.3rem;"><span>Tax</span><span>৳@Model.TaxAmount.ToString("N2")</span></div>
+                }
+                <div style="display:flex;justify-content:space-between;font-size:1.1rem;font-weight:800;color:#0f172a;border-top:2px solid #e2e8f0;padding-top:.5rem;margin-top:.5rem;"><span>Total</span><span>৳@Model.TotalAmount.ToString("N2")</span></div>
+                <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#64748b;margin-top:.3rem;"><span>Paid (@Model.PaymentMethod)</span><span>৳@Model.AmountPaid.ToString("N2")</span></div>
+                @if (Model.ChangeAmount > 0)
+                {
+                    <div style="display:flex;justify-content:space-between;font-size:.85rem;color:#10b981;font-weight:600;"><span>Change</span><span>৳@Model.ChangeAmount.ToString("N2")</span></div>
+                }
+            </div>
+        </div>
+
+        <div style="margin-top:2rem;padding-top:1rem;border-top:1px solid #f1f5f9;text-align:center;color:#94a3b8;font-size:.78rem;">
+            Thank you for your purchase! — মতলব এন্টারপ্রাইজ
+        </div>
+    </div>
+</div>

@@ -1,0 +1,14 @@
+@model Supplier
+<form method="post">@Html.AntiForgeryToken()
+    <label asp-for="CompanyName" class="form-label">Company Name</label>
+    <input asp-for="CompanyName" class="form-control mb-2" />
+    <label asp-for="ContactPerson" class="form-label">Contact Person</label>
+    <input asp-for="ContactPerson" class="form-control mb-2" />
+    <label asp-for="Phone" class="form-label">Phone</label>
+    <input asp-for="Phone" class="form-control mb-2" />
+    <label asp-for="Email" class="form-label">Email</label>
+    <input asp-for="Email" class="form-control mb-2" />
+    <label asp-for="Address" class="form-label">Address</label>
+    <textarea asp-for="Address" class="form-control mb-2"></textarea>
+    <button class="btn btn-primary">Save</button>
+</form>

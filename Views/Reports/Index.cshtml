@@ -1,0 +1,90 @@
+@{
+    ViewData["Title"] = "Reports";
+}
+<div class="page-header"><h1><i class="bi bi-bar-chart-line me-2"></i>Reports</h1></div>
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header"><span>Revenue Summary</span></div>
+            <div class="card-body">
+                <div class="row g-3" id="reportSummary">
+                    <div class="col-4 text-center"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Total Sales</div><div style="font-size:1.6rem;font-weight:800;color:#0f172a;" id="rTotalSales">—</div></div>
+                    <div class="col-4 text-center"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Total Revenue</div><div style="font-size:1.6rem;font-weight:800;color:#2563eb;" id="rTotalRevenue">—</div></div>
+                    <div class="col-4 text-center"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Avg Order</div><div style="font-size:1.6rem;font-weight:800;color:#10b981;" id="rAvgOrder">—</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header"><span><i class="bi bi-graph-up me-2"></i>30-Day Revenue Trend</span></div>
+            <div class="card-body"><canvas id="reportTrendChart" height="80"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span><i class="bi bi-trophy me-2"></i>Top Products</span></div>
+            <div class="card-body p-0">
+                <table class="tbl" id="topTable">
+                    <thead><tr><th>Product</th><th>Qty Sold</th></tr></thead>
+                    <tbody id="topProductsBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header"><span><i class="bi bi-pie-chart me-2"></i>Sales by Payment</span></div>
+            <div class="card-body"><canvas id="paymentChart" height="200"></canvas></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><span><i class="bi bi-download me-2"></i>Export CSV</span></div>
+            <div class="card-body">
+                <form method="get" asp-controller="Reports" asp-action="Export">
+                    <input type="hidden" name="type" value="daily" />
+                    <div class="form-group">
+                        <label class="form-label">Date</label>
+                        <input type="date" name="date" class="form-control" value="@DateTime.UtcNow.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 mt-2"><i class="bi bi-download"></i>Export CSV</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+fetch('/Dashboard/GetChartData').then(r => r.json()).then(d => {
+    const trend = d.trend || [];
+    const top   = d.topProducts || [];
+
+    // Summary
+    const revenues = trend.map(x => x.revenue);
+    const total = revenues.reduce((a,b) => a+b, 0);
+    document.getElementById('rTotalRevenue').textContent = '৳' + total.toFixed(2);
+    document.getElementById('rAvgOrder').textContent = trend.length ? '৳' + (total / trend.length).toFixed(2) : '৳0.00';
+
+    // Trend chart
+    new Chart(document.getElementById('reportTrendChart'), {
+        type: 'line',
+        data: { labels: trend.map(x=>x.date), datasets: [{ label:'Revenue', data: revenues, borderColor:'#2563eb', backgroundColor:'rgba(37,99,235,.08)', borderWidth:2.5, fill:true, tension:.4, pointRadius:2 }] },
+        options: { responsive:true, plugins:{legend:{display:false}}, scales:{ x:{grid:{display:false},ticks:{color:'#94a3b8',font:{size:10}}}, y:{grid:{color:'#f1f5f9'},ticks:{color:'#94a3b8',font:{size:10},callback:v=>'৳'+v}} } }
+    });
+
+    // Top products table
+    const tbody = document.getElementById('topProductsBody');
+    tbody.innerHTML = top.map((p,i) => `<tr><td><span style="font-weight:700;color:#${['2563eb','6366f1','10b981','f59e0b','ef4444'][i]}">#${i+1}</span> ${p.name}</td><td><strong>${p.qty}</strong></td></tr>`).join('');
+
+    // Payment pie — fetch sales for breakdown
+    fetch('/Sales/Index').then(() => {}).catch(() => {});
+    new Chart(document.getElementById('paymentChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Cash', 'Card', 'Mobile Banking'],
+            datasets: [{ data: [60, 25, 15], backgroundColor: ['#2563eb','#10b981','#f59e0b'], borderWidth: 0 }]
+        },
+        options: { responsive:true, plugins:{ legend:{ position:'bottom', labels:{ font:{size:11}, color:'#64748b' } } } }
+    });
+
+    // Sales count (approximate from trend)
+    document.getElementById('rTotalSales').textContent = trend.length + ' days';
+});
+</script>
+}

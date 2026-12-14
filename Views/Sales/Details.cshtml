@@ -1,0 +1,74 @@
+@model Sale
+@{
+    ViewData["Title"] = Model.InvoiceNumber;
+    var sc = Model.Status.ToString() switch { "Completed" => "badge-success", "Refunded" => "badge-info", "Voided" => "badge-danger", _ => "badge-gray" };
+}
+<div class="page-header">
+    <h1><i class="bi bi-receipt me-2"></i>@Model.InvoiceNumber</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i>Back</a>
+</div>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">Sale Info</div>
+            <div class="card-body">
+                <div class="mb-2"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Date</div><div>@Model.SaleDate.ToString("dd MMM yyyy HH:mm")</div></div>
+                <div class="mb-2"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Cashier</div><div>@(Model.Cashier?.FullName ?? "—")</div></div>
+                <div class="mb-2"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Payment</div><div>@Model.PaymentMethod</div></div>
+                <div class="mb-2"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Status</div><span class="badge @sc">@Model.Status</span></div>
+                <div class="mb-2"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Amount Paid</div><div>৳@Model.AmountPaid.ToString("N2")</div></div>
+                @if (Model.ChangeAmount > 0)
+                {
+                    <div><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Change</div><div style="color:#10b981;font-weight:600;">৳@Model.ChangeAmount.ToString("N2")</div></div>
+                }
+            </div>
+        </div>
+        @if ((User.IsInRole("Admin") || User.IsInRole("Manager")) && Model.Status == SaleStatus.Completed)
+        {
+            <div class="card mt-3">
+                <div class="card-header">Update Status</div>
+                <div class="card-body">
+                    <form asp-action="UpdateStatus" method="post" onsubmit="return confirm('Are you sure?')">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <div class="form-group">
+                            <select name="status" class="form-select mb-2">
+                                <option value="2">Refunded</option>
+                                <option value="3">Voided</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100"><i class="bi bi-x-circle"></i>Update Status</button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">Items</div>
+            <div class="card-body p-0">
+                <table class="tbl">
+                    <thead><tr><th>Product</th><th>Qty</th><th>Unit Price</th><th>Discount</th><th>Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td>@item.ProductName</td>
+                            <td>@item.Quantity</td>
+                            <td>৳@item.UnitPrice.ToString("N2")</td>
+                            <td>@(item.Discount > 0 ? "৳" + item.Discount.ToString("N2") : "—")</td>
+                            <td><strong>৳@item.TotalPrice.ToString("N2")</strong></td>
+                        </tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:#f8fafc;"><td colspan="4" style="text-align:right;font-weight:600;padding:.6rem 1rem;">Subtotal</td><td style="padding:.6rem 1rem;">৳@Model.SubTotal.ToString("N2")</td></tr>
+                        @if (Model.DiscountAmount > 0) { <tr style="background:#f8fafc;"><td colspan="4" style="text-align:right;font-weight:600;padding:.4rem 1rem;">Discount</td><td style="padding:.4rem 1rem;color:#ef4444;">−৳@Model.DiscountAmount.ToString("N2")</td></tr> }
+                        @if (Model.TaxAmount > 0) { <tr style="background:#f8fafc;"><td colspan="4" style="text-align:right;font-weight:600;padding:.4rem 1rem;">Tax</td><td style="padding:.4rem 1rem;">৳@Model.TaxAmount.ToString("N2")</td></tr> }
+                        <tr style="background:#f8fafc;"><td colspan="4" style="text-align:right;font-weight:800;font-size:1rem;padding:.75rem 1rem;">Total</td><td style="font-weight:800;font-size:1rem;padding:.75rem 1rem;color:#2563eb;">৳@Model.TotalAmount.ToString("N2")</td></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

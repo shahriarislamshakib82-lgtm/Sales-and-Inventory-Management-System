@@ -1,0 +1,119 @@
+@model Product
+@{
+    ViewData["Title"] = Model.Name;
+    var movements = (IEnumerable<StockMovement>)ViewBag.StockMovements;
+}
+<div class="page-header">
+    <h1><i class="bi bi-box-seam me-2"></i>@Model.Name</h1>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline"><i class="bi bi-pencil"></i>Edit</a>
+        }
+        <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i>Back</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body text-center">
+                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                {
+                    <img src="@Model.ImageUrl" style="max-width:100%;max-height:240px;border-radius:12px;object-fit:cover;" alt="@Model.Name" />
+                }
+                else
+                {
+                    <div style="width:100%;height:200px;background:#f1f5f9;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:4rem;color:#94a3b8;">
+                        <i class="bi bi-image"></i>
+                    </div>
+                }
+                <h5 style="margin-top:1rem;font-weight:800;">@Model.Name</h5>
+                <span class="badge @(Model.IsActive ? "badge-success" : "badge-gray")">@(Model.IsActive ? "Active" : "Inactive")</span>
+            </div>
+        </div>
+        @if (!string.IsNullOrEmpty(ViewBag.BarcodeImage as string))
+        {
+            <div class="card mt-3">
+                <div class="card-header">Barcode</div>
+                <div class="card-body text-center">
+                    <img src="data:image/svg+xml;base64,@ViewBag.BarcodeImage" style="max-width:100%;" alt="Barcode" />
+                    <div style="font-family:monospace;font-size:.85rem;color:#64748b;margin-top:.5rem;">@Model.Barcode</div>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Product Details</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">SKU</div><div style="font-family:monospace;">@Model.SKU</div></div>
+                    <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Category</div><div>@Model.Category?.Name</div></div>
+                    <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Cost Price</div><div>৳@Model.CostPrice.ToString("N2")</div></div>
+                    <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Sale Price</div><div style="font-weight:800;color:#2563eb;font-size:1.1rem;">৳@Model.SalePrice.ToString("N2")</div></div>
+                    <div class="col-6">
+                        <div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Stock</div>
+                        <span class="badge @(Model.StockQuantity <= Model.LowStockThreshold ? "badge-danger" : "badge-success")" style="font-size:.9rem;">@Model.StockQuantity units</span>
+                    </div>
+                    <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Low Stock Threshold</div><div>@Model.LowStockThreshold</div></div>
+                    @if (Model.ExpiryDate.HasValue)
+                    {
+                        <div class="col-6"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Expiry Date</div><div>@Model.ExpiryDate.Value.ToString("dd MMM yyyy")</div></div>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.Description))
+                    {
+                        <div class="col-12"><div style="font-size:.75rem;color:#64748b;font-weight:600;text-transform:uppercase;">Description</div><div style="color:#475569;">@Model.Description</div></div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+        {
+            <div class="card mb-3">
+                <div class="card-header">Adjust Stock</div>
+                <div class="card-body">
+                    <form asp-action="AdjustStock" method="post" class="d-flex gap-2 flex-wrap">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <input name="quantity" type="number" class="form-control" style="max-width:120px;" placeholder="Qty (+/-)" required />
+                        <input name="note" class="form-control" style="flex:1;min-width:180px;" placeholder="Reason for adjustment" required />
+                        <button type="submit" class="btn btn-primary">Adjust</button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <div class="card">
+            <div class="card-header">Stock Movement History</div>
+            <div class="card-body p-0">
+                <table class="tbl" id="movTable">
+                    <thead><tr><th>Date</th><th>Type</th><th>Qty</th><th>Reference</th><th>Notes</th></tr></thead>
+                    <tbody>
+                    @foreach (var m in movements)
+                    {
+                        var typeCls = m.MovementType.ToString() switch {
+                            "Purchase"   => "badge-success",
+                            "Sale"       => "badge-info",
+                            "Adjustment" => "badge-warning",
+                            "Return"     => "badge-purple",
+                            _            => "badge-gray"
+                        };
+                        <tr>
+                            <td>@m.CreatedAt.ToString("dd MMM yyyy HH:mm")</td>
+                            <td><span class="badge @typeCls">@m.MovementType</span></td>
+                            <td><strong style="color:@(m.Quantity >= 0 ? "#10b981" : "#ef4444")">@(m.Quantity >= 0 ? "+" : "")@m.Quantity</strong></td>
+                            <td><span style="font-family:monospace;font-size:.8rem;">@m.ReferenceId</span></td>
+                            <td style="color:#64748b;font-size:.82rem;">@m.Notes</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#movTable',{order:[[0,'desc']],pageLength:10});</script>
+}

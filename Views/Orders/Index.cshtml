@@ -1,0 +1,97 @@
+@model List<Sale>
+@{
+    ViewData["Title"] = "Online Orders";
+    var currentStatus = ViewBag.CurrentStatus as SaleStatus?;
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-bag-check me-2"></i>Online Orders</h1>
+    <span class="badge badge-info" style="font-size:.85rem;padding:.4rem .9rem;">@Model.Count orders</span>
+</div>
+
+<!-- Status filter tabs -->
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <a asp-action="Index" class="btn btn-sm @(currentStatus == null ? "btn-primary" : "btn-secondary")">
+        <i class="bi bi-grid me-1"></i>All
+    </a>
+    <a asp-action="Index" asp-route-status="@SaleStatus.Pending" class="btn btn-sm @(currentStatus == SaleStatus.Pending ? "btn-primary" : "btn-secondary")">
+        <i class="bi bi-clock me-1"></i>Pending
+    </a>
+    <a asp-action="Index" asp-route-status="@SaleStatus.Processing" class="btn btn-sm @(currentStatus == SaleStatus.Processing ? "btn-primary" : "btn-secondary")">
+        <i class="bi bi-gear me-1"></i>Processing
+    </a>
+    <a asp-action="Index" asp-route-status="@SaleStatus.ReadyForPickup" class="btn btn-sm @(currentStatus == SaleStatus.ReadyForPickup ? "btn-primary" : "btn-secondary")">
+        <i class="bi bi-bag-check me-1"></i>Ready
+    </a>
+    <a asp-action="Index" asp-route-status="@SaleStatus.Delivered" class="btn btn-sm @(currentStatus == SaleStatus.Delivered ? "btn-primary" : "btn-secondary")">
+        <i class="bi bi-check-circle me-1"></i>Delivered
+    </a>
+    <a asp-action="Index" asp-route-status="@SaleStatus.Cancelled" class="btn btn-sm @(currentStatus == SaleStatus.Cancelled ? "btn-danger" : "btn-secondary")">
+        <i class="bi bi-x-circle me-1"></i>Cancelled
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5" style="color:#94a3b8;">
+            <i class="bi bi-bag-x" style="font-size:3rem;display:block;margin-bottom:.75rem;"></i>
+            <p>No orders found for this filter.</p>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body p-0">
+            <table class="tbl" id="ordersTable">
+                <thead>
+                    <tr>
+                        <th>Order #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Payment</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var order in Model)
+                {
+                    var (badgeCls, icon) = order.Status switch {
+                        SaleStatus.Pending       => ("badge-warning",  "bi-clock"),
+                        SaleStatus.Processing    => ("badge-info",     "bi-gear"),
+                        SaleStatus.ReadyForPickup=> ("badge-purple",   "bi-bag-check"),
+                        SaleStatus.Delivered     => ("badge-success",  "bi-check-circle"),
+                        SaleStatus.Cancelled     => ("badge-danger",   "bi-x-circle"),
+                        _                        => ("badge-gray",     "bi-dash")
+                    };
+                    <tr>
+                        <td><span style="font-family:monospace;font-size:.82rem;font-weight:700;color:#3a5da8;">@order.InvoiceNumber</span></td>
+                        <td>
+                            <div style="font-weight:600;font-size:.88rem;">@(order.Cashier?.FullName ?? "—")</div>
+                            <div style="font-size:.75rem;color:#94a3b8;">@order.Cashier?.Email</div>
+                        </td>
+                        <td style="font-size:.85rem;">@order.SaleDate.ToString("dd MMM yyyy HH:mm")</td>
+                        <td style="text-align:center;"><span class="badge badge-gray">@order.Items.Count items</span></td>
+                        <td><strong style="color:#2563eb;">৳@order.TotalAmount.ToString("N2")</strong></td>
+                        <td style="font-size:.82rem;color:#64748b;">@order.PaymentMethod</td>
+                        <td><span class="badge @badgeCls"><i class="bi @icon me-1"></i>@order.Status</span></td>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@order.Id" class="btn btn-xs btn-outline">
+                                <i class="bi bi-eye"></i> Manage
+                            </a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>new DataTable('#ordersTable', { order: [[2, 'desc']], pageLength: 25 });</script>
+}

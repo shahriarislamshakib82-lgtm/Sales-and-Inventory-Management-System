@@ -1,0 +1,193 @@
+@model Sale
+@{
+    ViewData["Title"] = "Order " + Model.InvoiceNumber;
+
+    // Define the workflow steps
+    var steps = new[] {
+        SaleStatus.Pending,
+        SaleStatus.Processing,
+        SaleStatus.ReadyForPickup,
+        SaleStatus.Delivered
+    };
+    var isCancelled = Model.Status == SaleStatus.Cancelled;
+    var currentStep = Array.IndexOf(steps, Model.Status);
+
+    var nextStatus = Model.Status switch {
+        SaleStatus.Pending        => SaleStatus.Processing,
+        SaleStatus.Processing     => SaleStatus.ReadyForPickup,
+        SaleStatus.ReadyForPickup => SaleStatus.Delivered,
+        _                         => (SaleStatus?)null
+    };
+
+    var (badgeCls, statusLabel) = Model.Status switch {
+        SaleStatus.Pending        => ("badge-warning",  "Pending"),
+        SaleStatus.Processing     => ("badge-info",     "Processing"),
+        SaleStatus.ReadyForPickup => ("badge-purple",   "Ready for Pickup"),
+        SaleStatus.Delivered      => ("badge-success",  "Delivered"),
+        SaleStatus.Cancelled      => ("badge-danger",   "Cancelled"),
+        _                         => ("badge-gray",     Model.Status.ToString())
+    };
+}
+
+<div class="page-header">
+    <h1><i class="bi bi-bag-check me-2"></i>Order @Model.InvoiceNumber</h1>
+    <a asp-action="Index" class="btn btn-secondary"><i class="bi bi-arrow-left"></i>Back to Orders</a>
+</div>
+
+<!-- Progress tracker -->
+@if (!isCancelled)
+{
+    <div class="card mb-3">
+        <div class="card-body">
+            <div style="display:flex;align-items:center;justify-content:space-between;position:relative;padding:0 1rem;">
+                <!-- Progress line -->
+                <div style="position:absolute;top:20px;left:10%;right:10%;height:3px;background:#e2e8f0;z-index:0;"></div>
+                <div style="position:absolute;top:20px;left:10%;height:3px;background:#2563eb;z-index:1;width:@(currentStep < 0 ? 0 : currentStep * 33)%;transition:width .4s;"></div>
+
+                @foreach (var (step, idx) in steps.Select((s, i) => (s, i)))
+                {
+                    var done    = currentStep > idx;
+                    var active  = currentStep == idx;
+                    var dotColor = done ? "#10b981" : active ? "#2563eb" : "#e2e8f0";
+                    var textColor = done || active ? "#1e293b" : "#94a3b8";
+                    var stepLabel = step switch {
+                        SaleStatus.Pending        => "Pending",
+                        SaleStatus.Processing     => "Processing",
+                        SaleStatus.ReadyForPickup => "Ready",
+                        SaleStatus.Delivered      => "Delivered",
+                        _ => step.ToString()
+                    };
+                    var stepIcon = step switch {
+                        SaleStatus.Pending        => "bi-clock",
+                        SaleStatus.Processing     => "bi-gear",
+                        SaleStatus.ReadyForPickup => "bi-bag-check",
+                        SaleStatus.Delivered      => "bi-check-circle-fill",
+                        _ => "bi-circle"
+                    };
+                    <div style="display:flex;flex-direction:column;align-items:center;z-index:2;flex:1;">
+                        <div style="width:40px;height:40px;border-radius:50%;background:@dotColor;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,.1);">
+                            <i class="bi @stepIcon"></i>
+                        </div>
+                        <div style="margin-top:.5rem;font-size:.78rem;font-weight:@(active ? "700" : "500");color:@textColor;text-align:center;">@stepLabel</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-3">
+    <!-- Left: Order info + actions -->
+    <div class="col-md-4">
+        <div class="card mb-3">
+            <div class="card-header">Order Info</div>
+            <div class="card-body">
+                <div class="mb-2">
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;text-transform:uppercase;">Status</div>
+                    <span class="badge @badgeCls" style="font-size:.85rem;padding:.35rem .85rem;">@statusLabel</span>
+                </div>
+                <div class="mb-2">
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;text-transform:uppercase;">Customer</div>
+                    <div style="font-weight:600;">@(Model.Cashier?.FullName ?? "—")</div>
+                    <div style="font-size:.8rem;color:#94a3b8;">@Model.Cashier?.Email</div>
+                </div>
+                <div class="mb-2">
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;text-transform:uppercase;">Ordered At</div>
+                    <div>@Model.SaleDate.ToString("dd MMM yyyy HH:mm")</div>
+                </div>
+                <div class="mb-2">
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;text-transform:uppercase;">Payment</div>
+                    <div>@Model.PaymentMethod</div>
+                </div>
+                <div>
+                    <div style="font-size:.72rem;color:#64748b;font-weight:600;text-transform:uppercase;">Order Total</div>
+                    <div style="font-size:1.2rem;font-weight:800;color:#2563eb;">৳@Model.TotalAmount.ToString("N2")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action panel -->
+        @if (!isCancelled && Model.Status != SaleStatus.Delivered)
+        {
+            <div class="card mb-3">
+                <div class="card-header">Update Status</div>
+                <div class="card-body d-flex flex-column gap-2">
+                    @if (nextStatus.HasValue)
+                    {
+                        var (btnCls, btnLabel, btnIcon) = nextStatus.Value switch {
+                            SaleStatus.Processing     => ("btn-primary",  "Confirm & Start Processing", "bi-gear"),
+                            SaleStatus.ReadyForPickup => ("btn-success",  "Mark Ready for Pickup",      "bi-bag-check"),
+                            SaleStatus.Delivered      => ("btn-success",  "Mark as Delivered",          "bi-check-circle"),
+                            _                         => ("btn-primary",  "Advance",                    "bi-arrow-right")
+                        };
+                        <form asp-action="UpdateStatus" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="status" value="@((int)nextStatus.Value)" />
+                            <button type="submit" class="btn @btnCls w-100">
+                                <i class="bi @btnIcon me-2"></i>@btnLabel
+                            </button>
+                        </form>
+                    }
+                    @if (Model.Status == SaleStatus.Pending || Model.Status == SaleStatus.Processing)
+                    {
+                        <form asp-action="UpdateStatus" method="post" onsubmit="return confirm('Cancel this order? Stock will NOT be automatically restored.')">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <input type="hidden" name="status" value="@((int)SaleStatus.Cancelled)" />
+                            <button type="submit" class="btn btn-danger w-100">
+                                <i class="bi bi-x-circle me-2"></i>Cancel Order
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+
+        @if (isCancelled || Model.Status == SaleStatus.Delivered)
+        {
+            <div class="card" style="border-left:4px solid @(isCancelled ? "#ef4444" : "#10b981");">
+                <div class="card-body text-center py-3">
+                    <i class="bi @(isCancelled ? "bi-x-circle-fill" : "bi-check-circle-fill")" style="font-size:2rem;color:@(isCancelled ? "#ef4444" : "#10b981");display:block;margin-bottom:.5rem;"></i>
+                    <div style="font-weight:700;color:#1e293b;">@(isCancelled ? "Order Cancelled" : "Order Delivered")</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- Right: Items -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <span>Order Items</span>
+                <span class="badge badge-gray">@Model.Items.Count items</span>
+            </div>
+            <div class="card-body p-0">
+                <table class="tbl">
+                    <thead>
+                        <tr><th>Product</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Unit Price</th><th style="text-align:right;">Total</th></tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr>
+                            <td><strong>@item.ProductName</strong></td>
+                            <td style="text-align:center;">
+                                <span class="badge badge-gray">×@item.Quantity</span>
+                            </td>
+                            <td style="text-align:right;color:#64748b;">৳@item.UnitPrice.ToString("N2")</td>
+                            <td style="text-align:right;font-weight:700;">৳@item.TotalPrice.ToString("N2")</td>
+                        </tr>
+                    }
+                    </tbody>
+                    <tfoot>
+                        <tr style="background:#f8fafc;">
+                            <td colspan="3" style="text-align:right;font-weight:800;padding:.85rem 1rem;font-size:1rem;">Order Total</td>
+                            <td style="text-align:right;font-weight:800;font-size:1.1rem;color:#2563eb;padding:.85rem 1rem;">৳@Model.TotalAmount.ToString("N2")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,177 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-blue">
+            <div class="kpi-icon"><i class="bi bi-currency-exchange"></i></div>
+            <div>
+                <div class="kpi-label">Today's Revenue</div>
+                <div class="kpi-value">৳@Model.TodayRevenue.ToString("N2")</div>
+                <div class="kpi-sub">@Model.TodaySalesCount sales today</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-green">
+            <div class="kpi-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div>
+                <div class="kpi-label">Month Revenue</div>
+                <div class="kpi-value">৳@Model.MonthRevenue.ToString("N2")</div>
+                <div class="kpi-sub">Last 30 days</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-amber">
+            <div class="kpi-icon"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="kpi-label">Low Stock</div>
+                <div class="kpi-value">@Model.LowStockCount</div>
+                <div class="kpi-sub">Products below threshold</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="kpi-card kpi-red">
+            <div class="kpi-icon"><i class="bi bi-calendar-x"></i></div>
+            <div>
+                <div class="kpi-label">Expiry Alerts</div>
+                <div class="kpi-value">@Model.ExpiryAlertCount</div>
+                <div class="kpi-sub">Expiring within 30 days</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-graph-up me-2 text-primary"></i>30-Day Revenue Trend</span>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">
+                <span><i class="bi bi-trophy me-2 text-warning"></i>Top Products</span>
+            </div>
+            <div class="card-body">
+                <canvas id="topChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span><i class="bi bi-receipt me-2"></i>Recent Sales</span>
+        <a asp-controller="Sales" asp-action="Index" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    <div class="card-body p-0">
+        <table class="tbl" id="recentSalesTable">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Date</th>
+                    <th>Cashier</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.RecentSales)
+                {
+                    <tr>
+                        <td><span style="font-family:monospace;font-size:.82rem;">@s.InvoiceNumber</span></td>
+                        <td>@s.SaleDate.ToString("dd MMM yyyy HH:mm")</td>
+                        <td>@(s.Cashier?.FullName ?? "—")</td>
+                        <td><strong>৳@s.TotalAmount.ToString("N2")</strong></td>
+                        <td>@s.PaymentMethod</td>
+                        <td>
+                            @{
+                                var sc = s.Status.ToString() switch {
+                                    "Completed" => "badge-success",
+                                    "Refunded"  => "badge-info",
+                                    "Voided"    => "badge-danger",
+                                    _ => "badge-gray"
+                                };
+                            }
+                            <span class="badge @sc">@s.Status</span>
+                        </td>
+                        <td>
+                            <a asp-controller="Sales" asp-action="Details" asp-route-id="@s.Id" class="btn btn-xs btn-outline">View</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+fetch('/Dashboard/GetChartData').then(r => r.json()).then(d => {
+    const labels = (d.trend || []).map(x => x.date);
+    const data   = (d.trend || []).map(x => x.revenue);
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Revenue (৳)',
+                data,
+                borderColor: '#2563eb',
+                backgroundColor: 'rgba(37,99,235,.08)',
+                borderWidth: 2.5,
+                pointRadius: 3,
+                pointBackgroundColor: '#2563eb',
+                fill: true,
+                tension: .4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                y: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 11 }, callback: v => '৳' + v } }
+            }
+        }
+    });
+
+    const top = d.topProducts || [];
+    new Chart(document.getElementById('topChart'), {
+        type: 'bar',
+        data: {
+            labels: top.map(x => x.name),
+            datasets: [{
+                label: 'Qty Sold',
+                data: top.map(x => x.qty),
+                backgroundColor: ['#2563eb','#6366f1','#10b981','#f59e0b','#ef4444'],
+                borderRadius: 6
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { color: '#f1f5f9' }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                y: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 11 } } }
+            }
+        }
+    });
+});
+
+new DataTable('#recentSalesTable', { paging: false, searching: false, info: false, order: [] });
+</script>
+}

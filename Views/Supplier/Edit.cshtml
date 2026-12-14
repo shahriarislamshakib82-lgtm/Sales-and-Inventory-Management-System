@@ -1,0 +1,2 @@
+@model Supplier
+<form method="post">@Html.AntiForgeryToken()<input type="hidden" asp-for="Id"/><input asp-for="CompanyName" class="form-control mb-2"/><input asp-for="ContactPerson" class="form-control mb-2"/><input asp-for="Phone" class="form-control mb-2"/><input asp-for="Email" class="form-control mb-2"/><textarea asp-for="Address" class="form-control mb-2"></textarea><button class="btn btn-primary">Update</button></form>

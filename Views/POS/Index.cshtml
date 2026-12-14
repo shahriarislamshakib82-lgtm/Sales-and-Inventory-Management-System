@@ -1,0 +1,160 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Point of Sale";
+    var products = (IEnumerable<Product>)ViewBag.Products;
+    var categories = (IEnumerable<Category>)ViewBag.Categories;
+    var taxRate = (decimal)ViewBag.TaxRate;
+}
+<style>
+.pos-wrap { display:flex; gap:1rem; height:calc(100vh - 120px); }
+.pos-left { flex:1; min-width:0; display:flex; flex-direction:column; gap:.75rem; overflow:hidden; }
+.pos-right { width:340px; flex-shrink:0; display:flex; flex-direction:column; }
+.pos-search { display:flex; gap:.5rem; }
+.pos-search input { flex:1; padding:.6rem .85rem; border:1.5px solid #d1d5db; border-radius:9px; font-size:.9rem; color:#1e293b; outline:none; }
+.pos-search input:focus { border-color:#2563eb; box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+.cat-tabs { display:flex; gap:.4rem; flex-wrap:wrap; }
+.cat-tab { padding:.35rem .85rem; border-radius:20px; border:1.5px solid #e2e8f0; background:#fff; color:#64748b; font-size:.8rem; font-weight:600; cursor:pointer; transition:all .15s; }
+.cat-tab.active, .cat-tab:hover { background:#2563eb; color:#fff; border-color:#2563eb; }
+.pos-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:.6rem; padding-right:.25rem; }
+.pos-product-card {
+    background:#fff; border-radius:12px; border:2px solid #e2e8f0;
+    cursor:pointer; transition:all .15s; overflow:hidden;
+    display:flex; flex-direction:column;
+}
+.pos-product-card:hover { border-color:#2563eb; box-shadow:0 4px 12px rgba(37,99,235,.15); transform:translateY(-1px); }
+.pos-product-card.out-of-stock { opacity:.5; cursor:not-allowed; }
+.pos-product-card img { width:100%; height:90px; object-fit:cover; }
+.pos-product-card .pos-img-ph { width:100%; height:90px; background:#f1f5f9; display:flex; align-items:center; justify-content:center; font-size:1.5rem; color:#94a3b8; }
+.pos-product-card .pos-card-body { padding:.5rem .6rem; }
+.pos-product-card .pos-card-name { font-size:.78rem; font-weight:700; color:#1e293b; line-height:1.2; margin-bottom:.2rem; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.pos-product-card .pos-card-price { font-size:.85rem; font-weight:800; color:#2563eb; }
+.pos-product-card .pos-card-stock { font-size:.7rem; color:#94a3b8; }
+
+/* Cart */
+.pos-cart-panel { background:#fff; border-radius:14px; border:1px solid #e2e8f0; display:flex; flex-direction:column; height:100%; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+.pos-cart-header { padding:.85rem 1rem; border-bottom:1px solid #f1f5f9; font-weight:800; color:#0f172a; font-size:.95rem; display:flex; align-items:center; justify-content:space-between; }
+.pos-cart-items { flex:1; overflow-y:auto; padding:.5rem; }
+.pos-cart-item { display:flex; align-items:center; gap:.5rem; padding:.5rem; border-radius:8px; margin-bottom:.3rem; }
+.pos-cart-item:hover { background:#f8fafc; }
+.pos-cart-footer { padding:.85rem 1rem; border-top:1px solid #f1f5f9; }
+.pos-total-row { display:flex; justify-content:space-between; font-size:.85rem; color:#64748b; margin-bottom:.3rem; }
+.pos-total-row.grand { font-size:1.05rem; font-weight:800; color:#0f172a; margin-top:.5rem; padding-top:.5rem; border-top:1px solid #e2e8f0; }
+.pos-field { margin-bottom:.6rem; }
+.pos-field label { font-size:.75rem; font-weight:600; color:#64748b; display:block; margin-bottom:.25rem; }
+.pos-field input, .pos-field select { width:100%; padding:.5rem .75rem; border:1.5px solid #d1d5db; border-radius:8px; font-size:.88rem; color:#1e293b; outline:none; }
+.pos-field input:focus, .pos-field select:focus { border-color:#2563eb; }
+.btn-checkout { width:100%; background:linear-gradient(135deg,#2563eb,#6366f1); color:#fff; border:none; border-radius:10px; padding:.75rem; font-size:.95rem; font-weight:700; cursor:pointer; transition:opacity .2s; margin-top:.5rem; }
+.btn-checkout:hover { opacity:.9; }
+.btn-checkout:disabled { opacity:.6; cursor:not-allowed; }
+</style>
+
+<div class="pos-wrap">
+    @Html.AntiForgeryToken()
+
+    <!-- Left: Products -->
+    <div class="pos-left">
+        <div class="pos-search">
+            <input type="text" id="barcodeInput" placeholder="Search or scan barcode..." oninput="filterProducts(this.value)" />
+        </div>
+        <div class="cat-tabs">
+            <button class="cat-tab active" onclick="filterCat(0, this)">All</button>
+            @foreach (var c in categories)
+            {
+                <button class="cat-tab" onclick="filterCat(@c.Id, this)">@c.Name</button>
+            }
+        </div>
+        <div class="pos-grid" id="posGrid">
+            @foreach (var p in products)
+            {
+                var outOfStock = p.StockQuantity <= 0;
+                <div class="pos-product-card @(outOfStock ? "out-of-stock" : "")"
+                     data-id="@p.Id" data-name="@p.Name" data-price="@p.SalePrice"
+                     data-stock="@p.StockQuantity" data-cat="@p.CategoryId"
+                     data-img="@p.ImageUrl"
+                     onclick="@(outOfStock ? "" : $"posAddProduct('{p.Id}','{p.Name.Replace("'","\\'")}',{p.SalePrice},{p.StockQuantity},'{p.ImageUrl}')")">
+                    @if (!string.IsNullOrEmpty(p.ImageUrl))
+                    {
+                        <img src="@p.ImageUrl" alt="@p.Name" />
+                    }
+                    else
+                    {
+                        <div class="pos-img-ph"><i class="bi bi-image"></i></div>
+                    }
+                    <div class="pos-card-body">
+                        <div class="pos-card-name">@p.Name</div>
+                        <div class="pos-card-price">৳@p.SalePrice.ToString("N2")</div>
+                        <div class="pos-card-stock">@(outOfStock ? "Out of stock" : $"Stock: {p.StockQuantity}")</div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Right: Cart -->
+    <div class="pos-right">
+        <div class="pos-cart-panel">
+            <div class="pos-cart-header">
+                <span><i class="bi bi-cart3 me-2"></i>Cart</span>
+                <button onclick="Object.keys(posCart).forEach(k=>delete posCart[k]);renderPosCart();" style="background:none;border:none;color:#ef4444;cursor:pointer;font-size:.8rem;font-weight:600;">Clear</button>
+            </div>
+            <div class="pos-cart-items" id="posCartItems">
+                <div style="text-align:center;padding:2rem;color:#94a3b8;"><i class="bi bi-cart3" style="font-size:2rem;display:block;margin-bottom:.5rem;"></i>Cart is empty</div>
+            </div>
+            <div class="pos-cart-footer">
+                <div class="pos-total-row"><span>Subtotal</span><span id="posSubtotal">৳0.00</span></div>
+                <div class="pos-total-row">
+                    <span>Discount (৳)</span>
+                    <input id="posDiscount" type="number" min="0" step="0.01" value="0"
+                           style="width:80px;padding:.2rem .4rem;border:1px solid #e2e8f0;border-radius:6px;font-size:.82rem;text-align:right;color:#1e293b;"
+                           oninput="renderPosCart()" />
+                </div>
+                <div class="pos-total-row"><span>Tax (@taxRate%)</span><span id="posTax">৳0.00</span></div>
+                <div class="pos-total-row grand"><span>Total</span><span id="posTotal">৳0.00</span></div>
+
+                <div class="pos-field mt-2">
+                    <label>Payment Method</label>
+                    <select id="posPaymentMethod">
+                        <option value="1">Cash</option>
+                        <option value="2">Card</option>
+                        <option value="3">Mobile Banking</option>
+                    </select>
+                </div>
+                <div class="pos-field">
+                    <label>Amount Paid (৳)</label>
+                    <input id="posAmountPaid" type="number" min="0" step="0.01" placeholder="0.00" oninput="calcChange()" />
+                </div>
+                <div class="pos-total-row">
+                    <span style="font-weight:600;">Change</span>
+                    <span id="posChange" style="font-weight:700;">৳0.00</span>
+                </div>
+                <button class="btn-checkout" id="posCheckoutBtn" onclick="posCheckout()">
+                    <i class="bi bi-bag-check me-2"></i>Checkout
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="~/js/pos.js" asp-append-version="true"></script>
+<script>
+initPOS(@taxRate);
+
+function filterCat(catId, btn) {
+    document.querySelectorAll('.cat-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.pos-product-card').forEach(card => {
+        const match = catId === 0 || parseInt(card.dataset.cat) === catId;
+        card.style.display = match ? '' : 'none';
+    });
+}
+
+function filterProducts(q) {
+    q = q.toLowerCase();
+    document.querySelectorAll('.pos-product-card').forEach(card => {
+        const name = card.dataset.name.toLowerCase();
+        card.style.display = name.includes(q) ? '' : 'none';
+    });
+}
+</script>
+}

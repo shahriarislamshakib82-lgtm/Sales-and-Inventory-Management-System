@@ -1,0 +1,76 @@
+﻿@model ProductListViewModel
+@{
+    ViewData["Title"] = "Products";
+}
+<div class="page-header">
+    <h1><i class="bi bi-box-seam me-2"></i>Products</h1>
+    @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+    {
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i>Add Product</a>
+    }
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="tbl" id="productsTable">
+            <thead>
+                <tr>
+                    <th style="width:52px"></th>
+                    <th>Name</th><th>SKU</th><th>Category</th><th>Sale Price</th>
+                    <th>Stock</th><th>Expiry</th><th>Status</th><th style="width:130px"></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Products)
+            {
+                var daysToExpiry = p.ExpiryDate.HasValue ? (p.ExpiryDate.Value - DateTime.UtcNow).Days : (int?)null;
+                <tr>
+                    <td>
+                        @if (!string.IsNullOrEmpty(p.ImageUrl))
+                        {
+                            <img src="@p.ImageUrl" class="img-thumb" alt="@p.Name" />
+                        }
+                        else
+                        {
+                            <div class="img-placeholder-sm">@(p.Name.Length > 0 ? p.Name[0].ToString().ToUpper() : "?")</div>
+                        }
+                    </td>
+                    <td><strong>@p.Name</strong></td>
+                    <td><span style="font-family:monospace;font-size:.8rem;color:#64748b;">@p.SKU</span></td>
+                    <td>@p.Category?.Name</td>
+                    <td><strong>৳@p.SalePrice.ToString("N2")</strong></td>
+                    <td>
+                        <span class="badge @(p.StockQuantity <= p.LowStockThreshold ? "badge-danger" : "badge-success")">@p.StockQuantity</span>
+                    </td>
+                    <td>
+                        @if (daysToExpiry.HasValue)
+                        {
+                            var cls = daysToExpiry.Value <= 7 ? "badge-danger" : daysToExpiry.Value <= 30 ? "badge-warning" : "";
+                            if (!string.IsNullOrEmpty(cls)) { <span class="badge @cls">@p.ExpiryDate!.Value.ToString("dd MMM yyyy")</span> }
+                            else { <span style="font-size:.82rem;color:#64748b;">@p.ExpiryDate!.Value.ToString("dd MMM yyyy")</span> }
+                        }
+                        else { <span style="color:#94a3b8;font-size:.8rem;">—</span> }
+                    </td>
+                    <td><span class="badge @(p.IsActive ? "badge-success" : "badge-gray")">@(p.IsActive ? "Active" : "Inactive")</span></td>
+                    <td>
+                        <div class="d-flex gap-1">
+                            <a asp-action="Details" asp-route-id="@p.Id" class="btn btn-xs btn-secondary"><i class="bi bi-eye"></i></a>
+                            @if (User.IsInRole("Admin") || User.IsInRole("Manager"))
+                            {
+                                <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-xs btn-outline"><i class="bi bi-pencil"></i></a>
+                                <form asp-action="Delete" method="post" onsubmit="return confirm('Delete this product?')" style="display:inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@p.Id" />
+                                    <button class="btn btn-xs btn-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            }
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#productsTable',{pageLength:25,order:[[1,'asc']],columnDefs:[{orderable:false,targets:[0,8]}]});</script>
+}

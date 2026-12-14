@@ -1,0 +1,42 @@
+@model List<PurchaseOrder>
+@{
+    ViewData["Title"] = "Purchase Orders";
+}
+<div class="page-header">
+    <h1><i class="bi bi-clipboard-check me-2"></i>Purchase Orders</h1>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i>New Order</a>
+</div>
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <a asp-action="Index" class="btn btn-sm @(Context.Request.Query["status"].Count == 0 ? "btn-primary" : "btn-secondary")">All</a>
+    @foreach (var s in Enum.GetValues<PurchaseOrderStatus>())
+    {
+        <a asp-action="Index" asp-route-status="@s" class="btn btn-sm @(Context.Request.Query["status"].ToString() == s.ToString() ? "btn-primary" : "btn-secondary")">@s</a>
+    }
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <table class="tbl" id="poTable">
+            <thead>
+                <tr><th>Order #</th><th>Supplier</th><th>Date</th><th>Expected</th><th>Total</th><th>Status</th><th></th></tr>
+            </thead>
+            <tbody>
+            @foreach (var po in Model)
+            {
+                var sc = po.Status.ToString() switch { "Received" => "badge-success", "Pending" => "badge-warning", "Cancelled" => "badge-danger", _ => "badge-info" };
+                <tr>
+                    <td><span style="font-family:monospace;font-size:.82rem;">@po.OrderNumber</span></td>
+                    <td>@po.Supplier?.CompanyName</td>
+                    <td>@po.OrderDate.ToString("dd MMM yyyy")</td>
+                    <td>@(po.ExpectedDeliveryDate?.ToString("dd MMM yyyy") ?? "—")</td>
+                    <td><strong>৳@po.TotalAmount.ToString("N2")</strong></td>
+                    <td><span class="badge @sc">@po.Status</span></td>
+                    <td><a asp-action="Details" asp-route-id="@po.Id" class="btn btn-xs btn-outline"><i class="bi bi-eye"></i>View</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+@section Scripts {
+<script>new DataTable('#poTable',{order:[[2,'desc']]});</script>
+}

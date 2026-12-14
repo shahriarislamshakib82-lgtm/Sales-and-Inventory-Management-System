@@ -1,0 +1,6 @@
+@model List<Category>
+<h3>Categories</h3>
+<a asp-action="Create" class="btn btn-primary mb-2">Create</a>
+<table class="table"><tr><th>Name</th><th>Products</th><th></th></tr>
+@foreach (var c in Model){<tr><td>@c.Name</td><td>@c.Products.Count</td><td><a asp-action="Edit" asp-route-id="@c.Id">Edit</a></td></tr>}
+</table>
